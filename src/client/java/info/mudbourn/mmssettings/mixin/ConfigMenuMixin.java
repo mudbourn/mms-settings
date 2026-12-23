@@ -17,14 +17,26 @@ public abstract class ConfigMenuMixin extends Screen {
         super(title);
     }
 
-    @Inject(method = "init", at = @At("TAIL"), require = 0)
+    @Inject(
+        method = "init",
+        at = @At("TAIL"),
+        require = 0
+    )
     private void mmsSettings$addViewButton(CallbackInfo ci) {
         addRenderableWidget(
             Button.builder(
                 Component.translatable("mms_settings.opac.view_button"),
-                button -> Minecraft.getInstance().gui.setScreen(OpacScreens.create(this))
+                button -> Minecraft.getInstance().gui.setScreen(OpacScreens.create(
+                    this,
+                    OpacScreens.SETTINGS
+                ))
             )
-                .bounds(6, 6, 80, 20)
+                .bounds(
+                    6,
+                    6,
+                    80,
+                    20
+                )
                 .build()
         );
     }

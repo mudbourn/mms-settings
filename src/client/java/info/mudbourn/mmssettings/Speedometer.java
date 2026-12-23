@@ -13,7 +13,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-final class Speedometer {
+public final class Speedometer {
     private static final int TICKS_PER_SECOND = 20;
     private static final int SAMPLES = 10;
     private static final int HOTBAR_HALF_WIDTH = 91;
@@ -26,6 +26,14 @@ final class Speedometer {
     private static int cursor;
 
     private Speedometer() {
+    }
+
+    public static boolean enabled() {
+        return enabled;
+    }
+
+    public static void setEnabled(boolean value) {
+        enabled = value;
     }
 
     static void register() {

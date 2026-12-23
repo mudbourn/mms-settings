@@ -35,9 +35,10 @@ public class MmsSettingsClient implements ClientModInitializer {
             }
         });
     }
-    // The shared MMS controls category. Every mms mod registers it, and the first one wins.
+
     private static KeyMapping.Category mmsCategory() {
         Identifier id = Identifier.fromNamespaceAndPath("mms", "main");
+
         try {
             return KeyMapping.Category.register(id);
         } catch (IllegalArgumentException alreadyRegistered) {

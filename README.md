@@ -5,21 +5,23 @@ Client-side Fabric mod for Minecraft 26.3. One "Modpack Settings" keybind
 
 ## Hub
 
-A grid of shortcuts. Each tile appears only when its mod is loaded and opens
-with the hub as the parent screen. A screen is taken from the mod's Mod Menu
-config factory first, then from the mod's own screen class by reflection.
+A settings menu: categories on the left, rows with a control on the right and
+search across every category. A row appears only when its mod is loaded. A
+screen is taken from the mod's Mod Menu config factory first, then from the
+mod's own screen class by reflection.
 
-- Open Parties and Claims: grouped, searchable view of the player configs
-- Simple Voice Chat settings
-- Xaero's Minimap settings and the waypoints menu (waypoints need a world)
-- Better Combat settings
-- Iris shader pack menu (Shaders)
-- Distant Horizons settings
-- MMS Economy, when it exposes a Mod Menu config screen
-- Controls, Music and Sounds, Video Settings
+- Gameplay: spell hotbar toggle, spell binds, PvP loadout, Better Combat,
+  speedometer, origin, emotes
+- Adventure: economy, quests and contracts, guilds
+- Claims and party: the three Open Parties and Claims tabs
+- Map: Xaero's Minimap and waypoints
+- Game: controls, video, shaders, Distant Horizons, sounds, voice chat
 
-"All mods" lists every Mod Menu config screen and the files in `config/`, with
-search. The hub is also the Mod Menu config screen of this mod.
+"All mods" opens the list of every Mod Menu config screen, with search. The hub is also the
+Mod Menu config screen of this mod.
+
+The spell hotbar toggle belongs to mms-mod-compat-support 2.2.10 or newer and
+is reached through `hub/SpellHotbar`.
 
 ## Speedometer
 
@@ -29,23 +31,18 @@ movement, vertical included.
 
 ## Open Parties and Claims view
 
-- Configs: my, party, default, server, wilderness, expired, plus sub-configs.
-- Options sit in folders that follow the option id, opened one page at a time
-  with a Back button and a path line. Labels use OPAC's own option names.
-- Settings with Players, Mobs and Other versions sit on their own "By Players /
-  Mobs / Other" page in each folder. One switch at the top picks the category
-  and every row shows and edits that category's value.
-- Search lists every matching option on one page, by name or id.
-- Comments show as tooltips; options the player cannot change are greyed out.
-- "Edit in OPAC" opens OPAC's screen for the current config (player groups,
-  new sub-configs). "OPAC main menu" opens OPAC's main menu, which holds the
-  claiming mode (claim as yourself or as the server).
-- Changes go through OPAC's own client sync path (`setCastValue` then
-  `PlayerConfigClientSynchronizer.syncToServer`), resolved by reflection in
-  `OpacWriter`. If that fails the failure is logged once, a notice is shown and
-  "Edit in OPAC" stays available.
-- An "MMS view" button is added to OPAC's main config menu through an optional
-  mixin that is skipped when OPAC is absent.
+- Claims: the "Claiming as" and "Claim with" drop-downs, claim, forceload and
+  anchor buttons for the current chunk, limits, claim name and color.
+- Party: create, join, rename, invite, ranks, kick, allies, leave and disband.
+  Claim counts and the map button per member follow the idea of the OPAC UI
+  addon, which has no 26.3 build. The map button needs Xaero's World Map.
+- Settings: drop-downs pick the config and sub-config, OPAC's own categories
+  form a flat sidebar and search covers all of them. Options the player cannot
+  change are greyed out and the tooltip says why.
+- "OPAC menu" opens OPAC's own main menu. Both OPAC menus get an "MMS view"
+  button through optional mixins that are skipped when OPAC is absent.
+- OPAC internals are used only in the `opac` package. If the view fails to open
+  the failure is logged and OPAC's menu opens instead.
 
 Pinned to Open Parties and Claims 0.33.x (`breaks` outside that range).
 

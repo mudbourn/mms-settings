@@ -1,99 +1,196 @@
 package info.mudbourn.mmssettings.hub;
 
-import net.fabricmc.loader.api.FabricLoader;
 import com.terraformersmc.modmenu.api.ModMenuApi;
+import java.util.ArrayList;
 import java.util.List;
 
 import info.mudbourn.mmssettings.MmsSettings;
 import info.mudbourn.mmssettings.MmsSettingsClient;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.layouts.GridLayout;
-import net.minecraft.client.gui.layouts.HeaderAndFooterLayout;
-import net.minecraft.client.gui.layouts.LinearLayout;
+import info.mudbourn.mmssettings.ui.HeaderRow;
+import info.mudbourn.mmssettings.ui.LiveButton;
+import info.mudbourn.mmssettings.ui.NavButton;
+import info.mudbourn.mmssettings.ui.NavRow;
+import info.mudbourn.mmssettings.ui.PanelScreen;
+import info.mudbourn.mmssettings.ui.RowList;
+import info.mudbourn.mmssettings.ui.SettingRow;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
-public class HubScreen extends Screen {
-    private static final int COLUMNS = 2;
-    private static final int FOOTER_SPACING = 8;
+public class HubScreen extends PanelScreen {
+    private static final int SEARCH_WIDTH = 140;
+    private static final int CONTROL_WIDTH = 60;
 
-    private final Screen parent;
-    private final HeaderAndFooterLayout layout = new HeaderAndFooterLayout(this);
+    private static String lastPage = "";
+
+    private final List<Targets.Page> pages = Targets.pages();
 
     public HubScreen(Screen parent) {
-        super(Component.translatable("mms_settings.hub.title"));
-        this.parent = parent;
+        super(
+            Component.translatable("mms_settings.hub.title"),
+            parent
+        );
     }
 
     @Override
-    protected void init() {
-        layout.addTitleHeader(title, font);
+    protected int buildHeader() {
+        StringWidget heading = new StringWidget(
+            title,
+            font
+        );
+        heading.setPosition(
+            GAP * 2,
+            10
+        );
+        addRenderableOnly(heading);
+        addSearch(
+            width - SEARCH_WIDTH - GAP,
+            GAP,
+            SEARCH_WIDTH
+        );
 
-        GridLayout grid = new GridLayout();
-        grid.defaultCellSetting().paddingHorizontal(4).paddingBottom(4).alignHorizontallyCenter();
-        GridLayout.RowHelper rows = grid.createRowHelper(COLUMNS);
-        List<Targets.Tile> tiles = Targets.resolve();
-        for (int index = 0; index < tiles.size(); index++) {
-            boolean lastOfOdd = index == tiles.size() - 1 && tiles.size() % COLUMNS != 0;
-            rows.addChild(tileButton(tiles.get(index), lastOfOdd), lastOfOdd ? COLUMNS : 1);
-        }
-        layout.addToContents(grid);
-
-        LinearLayout footer = layout.addToFooter(LinearLayout.horizontal().spacing(FOOTER_SPACING));
-        if (FabricLoader.getInstance().isModLoaded("modmenu")) {
-            footer.addChild(Button.builder(
-                Component.translatable("mms_settings.hub.all_mods"),
-                pressed -> minecraft.gui.setScreen(ModMenuApi.createModsScreen(this))
-            ).build());
-        }
-        footer.addChild(Button.builder(CommonComponents.GUI_DONE, pressed -> onClose()).build());
-
-        layout.visitWidgets(this::addRenderableWidget);
-        repositionElements();
+        return BAR_HEIGHT;
     }
 
     @Override
-    protected void repositionElements() {
-        layout.arrangeElements();
+    protected List<NavRow> navigation() {
+        return pages.stream()
+            .map(page -> new NavRow(new NavButton(
+                page.label(),
+                CONTROL_WIDTH,
+                false,
+                () -> query().isEmpty() && page == current(),
+                () -> show(page)
+            )))
+            .toList();
     }
 
-    // Builds a tile button, as wide as both columns when full width.
-    private Button tileButton(Targets.Tile tile, boolean fullWidth) {
-        Button.Builder builder = Button.builder(tile.label(), pressed -> open(tile));
-        if (fullWidth) {
-            builder.width(Button.DEFAULT_WIDTH * COLUMNS + 8);
+    @Override
+    protected List<RowList.Row> content() {
+        List<RowList.Row> rows = new ArrayList<>();
+        String query = query();
+
+        if (query.isEmpty()) {
+            current().entries().forEach(entry -> rows.add(row(entry)));
+
+            return rows;
         }
-        Button button = builder.build();
-        if (tile.needsWorld() && minecraft.level == null) {
-            button.active = false;
-            button.setTooltip(Tooltip.create(Component.translatable("mms_settings.hub.needs_world")));
+
+        for (Targets.Page page : pages) {
+            List<Targets.Entry> found = page.entries()
+                .stream()
+                .filter(entry -> entry.matches(query))
+                .toList();
+
+            if (!found.isEmpty()) {
+                rows.add(new HeaderRow(page.label()));
+                found.forEach(entry -> rows.add(row(entry)));
+            }
         }
-        return button;
+
+        if (rows.isEmpty()) {
+            rows.add(new SettingRow(
+                Component.translatable("mms_settings.no_results"),
+                null,
+                null
+            ));
+        }
+
+        return rows;
     }
 
-    private void open(Targets.Tile tile) {
-        try {
-            minecraft.gui.setScreen(tile.factory().apply(this));
-        } catch (Throwable error) {
-            MmsSettings.LOGGER.warn("Could not open {}", tile.label().getString(), error);
+    @Override
+    protected List<AbstractWidget> footer() {
+        List<AbstractWidget> buttons = new ArrayList<>();
+
+        if (MmsSettings.modMenuLoaded()) {
+            buttons.add(new LiveButton(
+                CONTROL_WIDTH,
+                () -> Component.translatable("mms_settings.hub.all_mods"),
+                () -> minecraft.gui.setScreen(ModMenuApi.createModsScreen(this))
+            ));
         }
+
+        buttons.add(new LiveButton(
+            CONTROL_WIDTH,
+            () -> CommonComponents.GUI_DONE,
+            this::onClose
+        ));
+
+        return buttons;
     }
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        // Key mappings don't tick while a screen is open, so match the open bind here to close.
-        if (MmsSettingsClient.openHubKey().matches(event)) {
+        if (!(getFocused() instanceof EditBox) && MmsSettingsClient.openHubKey().matches(event)) {
             onClose();
+
             return true;
         }
+
         return super.keyPressed(event);
     }
 
-    @Override
-    public void onClose() {
-        minecraft.gui.setScreen(parent);
+    private Targets.Page current() {
+        return pages.stream()
+            .filter(page -> page.key().equals(lastPage))
+            .findFirst()
+            .orElse(pages.getFirst());
+    }
+
+    private void show(Targets.Page page) {
+        lastPage = page.key();
+
+        if (query().isEmpty()) {
+            showRows(false);
+
+            return;
+        }
+
+        clearQuery();
+        rebuildWidgets();
+    }
+
+    private SettingRow row(Targets.Entry entry) {
+        return new SettingRow(
+            entry.label(),
+            entry.detail(),
+            null,
+            control(entry)
+        );
+    }
+
+    private LiveButton control(Targets.Entry entry) {
+        if (entry.value() != null) {
+            return LiveButton.toggle(
+                CONTROL_WIDTH,
+                entry.value(),
+                entry.onChange()
+            );
+        }
+
+        return new LiveButton(
+            CONTROL_WIDTH,
+            () -> Component.translatable("mms_settings.hub.open"),
+            () -> open(entry)
+        )
+            .enabledWhen(() -> !entry.needsWorld() || minecraft.level != null)
+            .hint(() -> entry.needsWorld() && minecraft.level == null ? Component.translatable("mms_settings.hub.needs_world") : null);
+    }
+
+    private void open(Targets.Entry entry) {
+        try {
+            minecraft.gui.setScreen(entry.opener().apply(this));
+        } catch (Throwable error) {
+            MmsSettings.LOGGER.warn(
+                "Could not open {}",
+                entry.key(),
+                error
+            );
+        }
     }
 }

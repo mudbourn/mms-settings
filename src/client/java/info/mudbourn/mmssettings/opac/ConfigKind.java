@@ -1,51 +1,64 @@
 package info.mudbourn.mmssettings.opac;
 
-import net.minecraft.client.gui.screens.Screen;
+import java.util.Arrays;
+import java.util.List;
+
 import net.minecraft.network.chat.Component;
-import xaero.pac.client.player.config.api.IPlayerConfigClientStorageAPI;
-import xaero.pac.client.player.config.api.IPlayerConfigClientStorageManagerAPI;
+import xaero.pac.client.claims.player.mode.ClaimingModeClientHandlers;
+import xaero.pac.client.claims.player.mode.ClientClaimingModeHandler;
+import xaero.pac.client.player.config.IPlayerConfigClientStorage;
+import xaero.pac.client.player.config.IPlayerConfigClientStorageManager;
+import xaero.pac.client.player.config.PlayerConfigClientStorage;
 
 enum ConfigKind {
-    MY("my"),
-    PARTY("party"),
-    DEFAULT("default"),
-    SERVER("server"),
-    WILDERNESS("wilderness"),
-    EXPIRED("expired");
+    MY,
+    PARTY,
+    DEFAULT,
+    SERVER,
+    WILDERNESS,
+    EXPIRED,
+    OTHER;
 
-    private final String key;
+    static List<ConfigKind> viewable() {
+        return Arrays.stream(values())
+            .filter(ConfigKind::canView)
+            .toList();
+    }
 
-    ConfigKind(String key) {
-        this.key = key;
+    static ConfigKind of(ClientClaimingModeHandler mode) {
+        if (mode == ClaimingModeClientHandlers.PARTY) {
+            return PARTY;
+        }
+
+        return mode == ClaimingModeClientHandlers.SERVER ? SERVER : MY;
     }
 
     Component label() {
-        return Component.translatable("mms_settings.opac.config." + key);
+        return Component.translatable("mms_settings.opac.config." + name().toLowerCase());
     }
 
-    ConfigKind next() {
-        return values()[(ordinal() + 1) % values().length];
-    }
-
-    IPlayerConfigClientStorageAPI storage(IPlayerConfigClientStorageManagerAPI manager) {
-        return switch (this) {
-            case MY -> manager.getMyPlayerConfig();
-            case PARTY -> manager.getPartyClaimsConfig();
-            case DEFAULT -> manager.getDefaultPlayerConfig();
-            case SERVER -> manager.getServerClaimsConfig();
-            case WILDERNESS -> manager.getWildernessConfig();
-            case EXPIRED -> manager.getExpiredClaimsConfig();
+    PlayerConfigClientStorage storage() {
+        IPlayerConfigClientStorageManager<?> configs = Opac.configs();
+        IPlayerConfigClientStorage<?> storage = switch (this) {
+            case MY -> configs.getMyPlayerConfig();
+            case PARTY -> configs.getPartyClaimsConfig();
+            case DEFAULT -> configs.getDefaultPlayerConfig();
+            case SERVER -> configs.getServerClaimsConfig();
+            case WILDERNESS -> configs.getWildernessConfig();
+            case EXPIRED -> configs.getExpiredClaimsConfig();
+            case OTHER -> configs.getOtherPlayerConfig();
         };
+
+        return (PlayerConfigClientStorage) storage;
     }
 
-    void openOriginal(IPlayerConfigClientStorageManagerAPI manager, Screen parent, Screen escape) {
-        switch (this) {
-            case MY -> manager.openMyPlayerConfigScreen(parent, escape);
-            case PARTY -> manager.openPartyClaimsConfigScreen(parent, escape);
-            case DEFAULT -> manager.openDefaultPlayerConfigScreen(parent, escape);
-            case SERVER -> manager.openServerClaimsConfigScreen(parent, escape);
-            case WILDERNESS -> manager.openWildernessConfigScreen(parent, escape);
-            case EXPIRED -> manager.openExpiredClaimsConfigScreen(parent, escape);
-        }
+    private boolean canView() {
+        return switch (this) {
+            case MY -> ClaimingModeClientHandlers.PLAYER.isConfigScreenViewable(Opac.configs());
+            case PARTY -> ClaimingModeClientHandlers.PARTY.isConfigScreenViewable(Opac.configs());
+            case SERVER -> ClaimingModeClientHandlers.SERVER.isConfigScreenViewable(Opac.configs());
+            case DEFAULT, WILDERNESS, EXPIRED -> storage().getPermissions().canView();
+            case OTHER -> Opac.operator();
+        };
     }
 }
