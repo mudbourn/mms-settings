@@ -7,11 +7,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 
-import info.mudbourn.mmssettings.ui.Dropdown;
-import info.mudbourn.mmssettings.ui.HeaderRow;
-import info.mudbourn.mmssettings.ui.LiveButton;
-import info.mudbourn.mmssettings.ui.RowList;
-import info.mudbourn.mmssettings.ui.SettingRow;
+import info.mudbourn.mmsrendercommon.client.panel.Dropdown;
+import info.mudbourn.mmsrendercommon.client.panel.HeaderRow;
+import info.mudbourn.mmsrendercommon.client.panel.LiveButton;
+import info.mudbourn.mmsrendercommon.client.panel.RowList;
+import info.mudbourn.mmsrendercommon.client.panel.SettingRow;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
@@ -86,10 +86,7 @@ final class ClaimsTab implements OpacTab {
         rows.add(identity());
         rows.add(info(
             "mms_settings.opac.claims",
-            Opac.count(
-                Opac.claims().getClaimCount(effectiveMode()),
-                Opac.claims().getClaimLimit(effectiveMode())
-            )
+            claimCount()
         ));
         rows.add(info(
             "mms_settings.opac.forceloads",
@@ -345,8 +342,14 @@ final class ClaimsTab implements OpacTab {
         return mode == null
             ? Component.translatable(
                 "gui.xaero_pac_claiming_as_default",
-                ((ClaimingMode) Opac.claims().getEffectiveClaimingMode(null)).getActiveLabel()
+                activeLabel((ClaimingMode) Opac.claims().getEffectiveClaimingMode(null))
             )
+            : activeLabel(mode);
+    }
+
+    private static Component activeLabel(ClaimingMode mode) {
+        return mode == ClaimingModes.PARTY && Guilds.active()
+            ? Component.translatable("mms_settings.opac.guild.claiming_as")
             : mode.getActiveLabel();
     }
 
@@ -402,6 +405,19 @@ final class ClaimsTab implements OpacTab {
         UUID owner = handler().getClaimReflectionOwnerGetter().apply(Opac.claims());
 
         return owner != null && Opac.claims().hasPlayerInfo(owner) ? Opac.claims().getPlayerInfo(owner) : null;
+    }
+
+    private static Component claimCount() {
+        int count = Opac.claims().getClaimCount(effectiveMode());
+
+        if (Guilds.active() && effectiveMode() == ClaimingModes.PARTY) {
+            return Component.literal(Integer.toString(count));
+        }
+
+        return Opac.count(
+            count,
+            Opac.claims().getClaimLimit(effectiveMode())
+        );
     }
 
     private static String claimsName() {

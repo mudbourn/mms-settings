@@ -22,7 +22,7 @@ import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
-final class Targets {
+public final class Targets {
     record Page(String key, List<Entry> entries) {
         Component label() {
             return Component.translatable("mms_settings.hub.page." + key);
@@ -176,7 +176,7 @@ final class Targets {
             entries.add(Entry.open(
                 "guilds",
                 true,
-                parent -> construct("info.mudbourn.mmsdungeons.client.guild.GuildMenuScreen", parent)
+                Targets::guildMenu
             ));
         }
 
@@ -372,6 +372,13 @@ final class Targets {
         }
 
         return null;
+    }
+
+    public static Screen guildMenu(Screen parent) {
+        return construct(
+            "info.mudbourn.mmsdungeons.client.guild.GuildMenuScreen",
+            parent
+        );
     }
 
     private static Screen construct(String className, Screen parent) {

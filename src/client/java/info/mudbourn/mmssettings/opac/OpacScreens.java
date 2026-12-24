@@ -13,6 +13,22 @@ public final class OpacScreens {
     private OpacScreens() {
     }
 
+    public static Screen guildClaims(Screen parent, String subclaim) {
+        Screen screen = create(
+            parent,
+            SETTINGS
+        );
+
+        if (screen instanceof OpacScreen opac) {
+            opac.startOn(
+                ConfigKind.PARTY,
+                subclaim
+            );
+        }
+
+        return screen;
+    }
+
     public static Screen create(Screen parent, int tab) {
         try {
             return new OpacScreen(

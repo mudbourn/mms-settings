@@ -34,7 +34,9 @@ enum ConfigKind {
     }
 
     Component label() {
-        return Component.translatable("mms_settings.opac.config." + name().toLowerCase());
+        String key = "mms_settings.opac.config." + name().toLowerCase();
+
+        return this == PARTY ? Guilds.label(key) : Component.translatable(key);
     }
 
     PlayerConfigClientStorage storage() {

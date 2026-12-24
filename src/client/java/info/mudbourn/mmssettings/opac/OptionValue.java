@@ -4,11 +4,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import info.mudbourn.mmssettings.ui.Dropdown;
-import info.mudbourn.mmssettings.ui.LiveButton;
-import info.mudbourn.mmssettings.ui.PanelScreen;
-import info.mudbourn.mmssettings.ui.SettingRow;
-import info.mudbourn.mmssettings.ui.ValueBox;
+import info.mudbourn.mmsrendercommon.client.panel.Dropdown;
+import info.mudbourn.mmsrendercommon.client.panel.LiveButton;
+import info.mudbourn.mmsrendercommon.client.panel.PanelScreen;
+import info.mudbourn.mmsrendercommon.client.panel.SettingRow;
+import info.mudbourn.mmsrendercommon.client.panel.ValueBox;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.CommonComponents;

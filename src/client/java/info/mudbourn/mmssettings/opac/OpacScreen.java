@@ -2,12 +2,12 @@ package info.mudbourn.mmssettings.opac;
 
 import java.util.List;
 
-import info.mudbourn.mmssettings.ui.LiveButton;
-import info.mudbourn.mmssettings.ui.NavButton;
-import info.mudbourn.mmssettings.ui.NavRow;
-import info.mudbourn.mmssettings.ui.PanelScreen;
-import info.mudbourn.mmssettings.ui.RowList;
-import info.mudbourn.mmssettings.ui.SettingRow;
+import info.mudbourn.mmsrendercommon.client.panel.LiveButton;
+import info.mudbourn.mmsrendercommon.client.panel.NavButton;
+import info.mudbourn.mmsrendercommon.client.panel.NavRow;
+import info.mudbourn.mmsrendercommon.client.panel.PanelScreen;
+import info.mudbourn.mmsrendercommon.client.panel.RowList;
+import info.mudbourn.mmsrendercommon.client.panel.SettingRow;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -24,7 +24,7 @@ final class OpacScreen extends PanelScreen {
     private final SettingsTab settings = new SettingsTab(this);
     private final List<OpacTab> tabs = List.of(
         new ClaimsTab(this),
-        new PartyTab(this),
+        Guilds.active() ? new GuildTab(this) : new PartyTab(this),
         settings
     );
     private OpacTab tab;
@@ -39,6 +39,15 @@ final class OpacScreen extends PanelScreen {
             parent
         );
         this.tab = tabs.get(tab);
+        shownState = state();
+    }
+
+    void startOn(ConfigKind kind, String subConfig) {
+        settings.show(
+            kind,
+            subConfig
+        );
+        tab = settings;
         shownState = state();
     }
 

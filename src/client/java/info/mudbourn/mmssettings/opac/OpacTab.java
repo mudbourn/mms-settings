@@ -2,8 +2,8 @@ package info.mudbourn.mmssettings.opac;
 
 import java.util.List;
 
-import info.mudbourn.mmssettings.ui.NavRow;
-import info.mudbourn.mmssettings.ui.RowList;
+import info.mudbourn.mmsrendercommon.client.panel.NavRow;
+import info.mudbourn.mmsrendercommon.client.panel.RowList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.network.chat.Component;
 
